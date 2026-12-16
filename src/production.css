@@ -1,0 +1,55 @@
+.app-shell .rail nav { min-height:0; overflow-y:auto; scrollbar-width:thin }
+.pp-desk .order-switch { overflow-x:auto; white-space:nowrap }
+.pp-desk .order-filter { color:#566980; font-size:13px; flex-wrap:wrap; margin-bottom:8px }
+.pp-desk .order-search { min-width:0 }
+.pp-desk .order-empty svg { margin:0 auto 6px; color:#168677 }
+.pp-desk .order-empty h3 { margin:5px 0; color:#304157; font-size:16px }
+.pp-desk .order-empty p { line-height:1.7 }
+.pp-desk .order-scroll td, .pp-desk .order-scroll th { white-space:nowrap }
+.pp-desk .order-scroll td strong { color:#076f63; font-variant-numeric:tabular-nums }
+.pp-panel, .pp-settings { display:grid; min-width:0; gap:14px; line-height:1.6; font-size:14px; color:#293b53 }
+.pp-panel { padding:18px 22px; margin:0 0 22px; border:1px solid #ccdfdf; border-radius:8px; background:#f5fbfa; grid-template-columns:minmax(0,1fr) }
+.pp-settings { grid-template-columns:minmax(0,1fr); padding:12px 0 }
+.pp-panel strong, .pp-settings strong { font-size:15px }
+.pp-panel p,.pp-settings p { font-size:13px; color:#54687b; margin:0; overflow-wrap:anywhere }
+.pp-settings h3 { margin:0 }
+.pp-panel input[type=checkbox], .pp-settings input[type=checkbox] { width:16px; height:16px; vertical-align:middle; margin:0 7px 2px 0; accent-color:#008675 }
+.pp-row, .pp-batch, .pp-balance { display:flex; align-items:center; flex-wrap:wrap; gap:8px 22px }
+.pp-row, .pp-batch { justify-content:space-between }
+.pp-batch { border-bottom:1px solid #e0e7ee; padding:5px 0 12px; font-variant-numeric:tabular-nums }
+.pp-balance b { font-size:18px; color:#066e61; margin-left:6px; font-variant-numeric:tabular-nums }
+.pp-select { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.pp-select label { min-width:0; font-size:13px; font-weight:600 }
+.pp-select select { display:block; width:100%; height:40px; margin-top:5px; border:1px solid #bfcfda; border-radius:6px; background:#fff; color:#24374d; padding:0 10px; font-weight:400 }
+.pp-notice, .pp-panel p.pp-notice { padding:10px 13px; border:1px solid #f3d18d; border-radius:6px; background:#fff8e8; color:#845118 }
+.pp-notice .text-btn { margin-left:8px }
+.pp-scroller { overflow:auto; max-height:250px; border:1px solid #dce6e9; border-radius:6px }
+.pp-lines { width:100%; border-collapse:collapse; text-align:left; font-size:13px; background:#fff; white-space:nowrap }
+.pp-lines :is(th,td) { padding:9px 12px; border-bottom:1px solid #edf1f4 }
+.pp-lines th { background:#edf3f6; color:#465972; position:sticky; top:0 }
+.pp-history { font-size:12px; margin-top:5px }
+.pp-history summary { cursor:pointer; color:#096e65 }
+.pp-history div { margin-top:6px }
+@media(max-width:710px) {
+  .pp-panel { padding:14px; gap:11px }
+  .pp-select { grid-template-columns:minmax(0,1fr) }
+  .pp-desk .order-switch { gap:16px; padding:0 12px }
+}
+
+.ws-settings { display:grid; gap:12px; justify-items:start; background:#f3f8f8; border-left:3px solid #168678; padding:16px }
+.ws-settings h3 { font-size:15px }
+.ws-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(196px,100%),1fr)); gap:12px; padding:0; list-style:none; margin:0 }
+.ws-steps li { padding:4px 10px; border-left:3px solid #cedae3; color:#54687b }
+.ws-steps li span,.ws-return strong { display:flex; align-items:center; gap:6px; font-weight:600 }
+.ws-steps li.complete { color:#08695c; border-color:#168678 }
+.ws-steps li.waiting { color:#195a9e; border-color:#3789d4; background:#edf6ff }
+.ws-steps small,.ws-totals dd { font-variant-numeric:tabular-nums; font-size:12px }
+.ws-return { background:#fff8e8; border:1px solid #f1d597; border-radius:6px; padding:12px; color:#805017 }
+.ws-return p { margin:4px 0; color:inherit; white-space:pre-wrap }
+.ws-totals { line-height:1.7; font-size:13px }
+.ws-totals strong { color:#08695c; font-size:13px }
+.ws-totals summary { cursor:pointer; color:#116c64; font-size:12px }
+.ws-totals dl { color:#41536b; margin:5px 0; max-width:440px }
+.ws-totals dl>div { display:flex; gap:0 16px; flex-wrap:wrap; justify-content:space-between; border-bottom:1px solid #edf2f4; padding:3px 0 }
+.ws-totals dd { margin:0 }
+.pp-desk select { color:#304157; border:1px solid #c8d5df; border-radius:6px; padding:0 8px; min-height:36px; background:white }

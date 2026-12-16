@@ -1,0 +1,86 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createOrder,finishDesign,request} from './production-fixture.mjs';
+import {receiptRequest} from './stock-fixture.mjs';
+import {defaultOrderRule} from '../shared/order-rule.js';
+import {configureMaterials} from '../shared/materials.js';
+import {setup,dispatchBody,dispatch,post,pack,openStage,apply,check,inbound} from './internal-fixture.mjs';
+import {intent} from './pilot-fixture.mjs';
+import {C3} from '../shared/assembly.js';
+
+test('内部钣金指定人确认与退回、免设计只免确认，同规格不同内单按柜码派工',async t=>{
+  const {u,lines,group,create,ready,techConfirm,desk,count}=await setup(t);
+  const order=await create(0,'A01 A02'),skip=await create(0,'A03','no'),other=await create(1,'B01 B02');
+  assert.deepEqual(await ready(),[]);
+  assert.equal((await group(order)).eligible,false);
+  assert.deepEqual((await group(skip)).codes,['A03']);
+  assert.equal(count('production_batches'),0);assert.equal(count('stock_entries'),0);
+  const choices=await u.tech.call('/design-orders');
+  assert.equal(choices.length,2);
+  const pick=choices.find(o=>o.source===order.id);
+  assert.equal(pick.type,'内部订单');
+  const ref={source:order.id,rev:pick.rev};
+  const input={form:'sheet-design',version:1,designRef:ref,...intent({designLines:[{_row:pick.lines[0].id,spec:'钣金新规格'}]})};
+  await post(u.a1Design,input,403);
+  const confirmed=await post(u.tech,input);
+  assert.equal((await group(order)).fields.spec,'钣金新规格');
+  assert.equal((await desk()).lines[0].spec,lines[0].spec);
+  const back=(v,status=200)=>u.a1Design.call('/design-confirmations/'+v.id+'/return','POST',{rev:v.rev,reason:'重新确认'},status);
+  await back(confirmed);assert.equal((await group(order)).eligible,false);
+  const draft=await u.tech.get(confirmed.id);
+  const fresh=await u.tech.act(draft,{designLines:[{_row:pick.lines[0].id,spec:'钣金新规格'}]},'submit',{designRef:draft.designRef});
+  const g=await group(order);assert.deepEqual(g.codes,['A01','A02']);
+  assert.equal((await group(other)).eligible,false);
+  for(const codes of [['A03'],['B02'],['A01','a01']])await post(u.sheetPlan,dispatchBody(g,codes),409);
+  await post(u.sheetPlan,dispatchBody(g,['A01'],'both','2'),422);
+  const batch=await dispatch(u,order,['A02'],'both');
+  assert.equal(batch.values.cabinetCode,'A02');
+  assert.equal((await openStage(u,batch,'weldCut')).values.cabinetCode,'A02');
+  await back(fresh,409);
+  assert.deepEqual((await group(order)).codes,['A01']);
+  assert.deepEqual((await group(skip)).codes,['A03']);
+  assert.deepEqual(await ready(),[]);
+  await techConfirm(other);
+  assert.deepEqual((await group(other)).codes,['B01','B02']);
+  assert.equal(count('writeback_links'),0);
+});
+
+test('同库内外单分别核算，C1 无内部来源，D1 不混单，设计器保留逐柜流程和字段权限',async t=>{
+  const {u,group,create,ready,options,stock,transfer,send,receive}=await setup(t);
+  const inner=await create(0,'A01','no');
+  await pack(u,await dispatch(u,inner,['A01']));
+  assert.deepEqual(await u.sales.call('/shipping/options'),[]);
+  const publish=async(form,change,status=422)=>{
+    const {rev,schema}=await u.admin.call('/forms/'+form+'/draft');
+    const out=change(schema);
+    return u.admin.call('/forms/'+form+'/publish','POST',{rev,schema:out||schema},status);
+  };
+  for(const [form,key] of [['sheet-production','production'],['sheet-stock','receipt'],[C3,'assembly'],['a2-internal','assembly']]){
+    await publish(form,s=>{delete s[key].internal});
+  }
+  await publish('sheet-stock',s=>{s.flow.nodes.find(n=>n.id==='receive').permissions.unitCodes='hide'});
+  const p=await publish('a1-contract',s=>configureMaterials({...s,orderSync:defaultOrderRule()}),200);
+  const id=await createOrder(u,p.published);await finishDesign(u.tech,id);
+  await pack(u,await post(u.sheetPlan,request(await group({id}),'2','external')));
+  const choices=await options(),o=choices.find(c=>c.internal),x=choices.find(c=>!c.internal);
+  assert.equal(choices.length,3);
+  await post(u.stockClerk,receiptRequest([[o,'1'],[x,'1']]),422);
+  await post(u.stockClerk,inbound([[x,['A01']]]),422);
+  const a=await apply(u,[[o,['A01']]]);await check(u,a);
+  const b=await post(u.stockClerk,receiptRequest([[x,'2']]));await check(u,b);
+  const ext=()=>u.sales.call('/shipping/options');
+  const before=await ext();
+  assert.equal(before.length,2);
+  assert.ok(before.every(v=>v.header.orderNo===x.header.orderNo));
+  assert.deepEqual((await ready())[0].codes,['A01']);
+  const tr=await transfer(inner,'A01');await send(tr);await receive(tr);
+  assert.deepEqual(await ext(),before);
+  const {items,units}=await stock();
+  assert.equal(items.find(row=>row.internal).inStock,'0');
+  assert.equal(items.find(row=>row.key===x.key).free,'2');
+  assert.equal(units.length,1);
+  assert.equal(units[0].state,'已转收');
+  await publish('sheet-production',s=>{s.production.workshop.finalReturn=false},200);
+  await publish('sheet-stock',s=>{s.receipt.amend=false},200);
+  await publish(C3,s=>{s.assembly.enabled=false},200);
+});

@@ -1,0 +1,24 @@
+.pilot-bar,.pilot-auto,.price-hit>div,.pilot-row {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.pilot-auto,.pilot-bar {font-size:13px;color:#486477}
+.pilot-bar {padding:10px 0}
+.pilot-auto input,.runtime-table .pilot-check {width:15px!important;height:15px!important;min-width:0!important;vertical-align:middle;accent-color:#007f74}
+.pilot-bar :is(input:not([type=checkbox]),select),.pilot-fields :is(input,select){font:inherit;min-width:80px;width:auto;padding:8px 10px;border:1px solid #cddbe4;border-radius:6px;background:#fff;color:#1f3948;max-width:100%}
+.pilot-bar button,.pilot-bar input,.price-hit {margin:0}
+.price-hit {border-top:1px solid #e0e8ee;padding:14px 0;display:grid;gap:8px;overflow-wrap:anywhere}
+.price-hit>span,.pilot-muted {color:#5a7286;font-size:13px}
+.price-hit>button{justify-self:start}
+.price-hit>div{justify-content:space-between;background:#f5f8fa;padding:6px 10px}
+.pilot-result {background:#eff9f7;color:#2b665d;gap:8px 18px;padding:11px 14px;border-radius:6px;margin:14px 0}
+.pilot-result strong{font-size:15px;font-variant-numeric:tabular-nums}
+.price-scroll {overflow:auto;max-height:44vh}
+.pilot-table{width:100%;font-size:13px;line-height:1.6;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+.pilot-table th {background:#f2f6f8;color:#345169;position:sticky;top:0}
+.pilot-table td,.pilot-table th {padding:9px 12px;border-bottom:1px solid #e6ebef;white-space:nowrap}
+.pilot-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.pilot-fields label{display:grid;gap:6px;font-size:13px;color:#3b5566}
+.pilot-fields img{max-height:56px;max-width:145px;object-fit:contain}
+.record-top .actions,.runtime-table .table-actions {flex-wrap:wrap}
+.runtime-table .pilot-check{display:inline-block;margin:0 4px}
+.pilot-urgent {color:#ad4712;font-weight:600}
+.pilot-block {padding:14px 18px;border:1px solid #dfe7ec;background:#fff;border-radius:8px;margin:14px 0}
+@media print{.pilot-bar,.pilot-auto,.pilot-check{display:none!important}}

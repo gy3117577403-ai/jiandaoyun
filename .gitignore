@@ -1,0 +1,32 @@
+# 本地运行、账号、数据库和备份
+data/
+output/
+outputs/
+*.sqlite*
+*.db
+*.db-*
+*.bak
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.txt
+*.csv
+*.xls
+*.xlsx
+*.pdf
+*.zip
+*.7z
+
+# 依赖、构建与本地工具
+node_modules/
+dist/
+coverage/
+.playwright-cli/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

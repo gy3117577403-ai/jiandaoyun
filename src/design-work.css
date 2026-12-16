@@ -1,0 +1,31 @@
+.dc-rule,.dc-pick,.dc-desk{color:#334b61;font-size:13px;line-height:1.65}
+.dc-pick{border:1px solid #d6e4e7;border-radius:8px;margin:12px 0 18px;background:white;padding:14px}
+.dc-pick p,.dc-rule p{color:#526a7f;margin:10px 0}
+.dc-strip,.dc-options,.dc-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dc-strip{justify-content:space-between;background:#eaf7f4;color:#016b61;border-radius:6px;padding:10px 12px}
+.dc-strip strong{font-size:15px}
+.dc-rule label,.dc-alert label,.dc-order{display:flex;gap:7px;align-items:center}
+.dc-rule select,.dc-order select{width:auto;max-width:78%}
+.dc-order{margin-top:12px;font-weight:600;white-space:nowrap}
+.dc-rule .pilot-table :is(td,th){white-space:normal}
+.dc-options{margin:12px 0}
+.dc-scroll{overflow:auto;max-height:295px}
+.dc-scroll tr.dc-chosen{background:#f1fbf8}
+.dc-scroll th{z-index:1}
+.dc-scroll td,.dc-scroll th{padding:7px 9px}
+.dc-pick input[type=checkbox],.dc-rule input[type=checkbox]{width:15px;height:15px;accent-color:#0b806f;flex-shrink:0}
+.dc-alert,.dc-peer{background:#fff5dd!important;color:#84531e!important}
+.dc-alert,.dc-success{padding:10px 14px;border-radius:6px;margin:9px 0;overflow-wrap:anywhere}
+.dc-alert label{margin-top:7px}
+.dc-desk{padding-bottom:20px}
+.dc-toolbar{padding:18px 20px 0}
+.dc-toolbar input[type=search]:not([type=checkbox]){max-width:360px;margin-right:auto}
+.dc-success{background:#e9faf4;color:#116655;margin:16px 20px}
+.dc-desk h3{display:flex;align-items:center;gap:8px;font-size:15px;padding:16px 20px 9px}
+.dc-desk h3 small{color:#0c7364;font-weight:600}
+.dc-desk .dc-description{max-width:300px;white-space:normal;overflow-wrap:anywhere}
+.dc-desk .order-scroll td:last-child button{display:inline-flex}
+.dc-desk .dc-back{color:#a74725;margin-left:12px}
+.dc-empty{padding:4px 20px 20px;color:#536a7d}
+.dc-desk textarea{margin-top:10px}
+@media(max-width:720px){.dc-order{flex-wrap:wrap}.dc-order select{max-width:100%}.order-switch{gap:12px;overflow:auto}.order-switch button{white-space:nowrap}}

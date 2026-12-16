@@ -1,0 +1,27 @@
+{
+  "name": "form-studio-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "start": "node server/main.mjs",
+    "test": "node --test test/platform.test.mjs test/quote.test.mjs test/trial.test.mjs test/registration.test.mjs test/parallel.test.mjs test/writeback.test.mjs test/pilot.test.mjs test/orders.test.mjs test/ledger.test.mjs test/design.test.mjs test/materials.test.mjs test/production.test.mjs test/workshop.test.mjs test/stock.test.mjs test/shipping.test.mjs test/kit.test.mjs test/assembly.test.mjs test/internal.test.mjs test/internal-stock.test.mjs"
+  },
+  "dependencies": {
+    "@xyflow/react": "^12.8.0",
+    "decimal.js": "^10.6.0",
+    "exceljs": "4.4.0",
+    "express": "^5.1.0",
+    "lucide-react": "^0.468.0",
+    "pdfkit": "0.21.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}

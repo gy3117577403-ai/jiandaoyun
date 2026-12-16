@@ -1,0 +1,265 @@
+.auth-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: #f4f4f8;
+}
+.auth-card {
+  width: min(100%, 420px);
+  padding: 34px;
+  background: white;
+  border: 1px solid #dcdce7;
+  border-radius: 16px;
+  box-shadow: 0 12px 35px #2623480c;
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #463e70;
+}
+.auth-brand img {
+  width: 31px;
+}
+.auth-card h1 {
+  font-size: 25px;
+  margin: 27px 0 9px;
+}
+.auth-card p,
+.admin-form .muted {
+  color: #656477;
+  line-height: 1.7;
+}
+.auth-card form,
+.admin-form {
+  display: grid;
+  gap: 16px;
+}
+.auth-card form {
+  margin-top: 23px;
+}
+.auth-card form > .btn {
+  justify-content: center;
+  min-height: 40px;
+}
+.user-dropdown p {
+  padding: 0 12px;
+  font-size: 12px;
+  color: #666175;
+}
+.staff-page {
+  padding: 28px clamp(18px, 3vw, 48px);
+  overflow: auto;
+  flex: 1;
+}
+.staff-page .home-intro,
+.list-bar {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.staff-page h1 {
+  font-size: 26px;
+  margin: 0 0 6px;
+}
+.staff-page .home-intro p {
+  margin: 0;
+  color: #666477;
+}
+.quote-trial {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  margin-top: 20px;
+  background: white;
+  border: 1px solid #e0dfeb;
+  border-radius: 9px;
+}
+.quote-trial span {
+  margin-left: 12px;
+  color: #534987;
+  font-size: 13px;
+}
+.quote-trial p {
+  margin: 6px 0 0;
+  color: #666477;
+}
+.trial-ids, .trial-table code {
+  color: #463e70;
+  user-select: text;
+  line-height: 1.65;
+}
+.trial-table {
+  margin-bottom: 12px;
+}
+.trial-table td {
+  padding-block: 7px;
+}
+.list-bar {
+  margin: 22px 0 10px;
+}
+.list-bar h2 {
+  font-size: 17px;
+}
+.list-bar small {
+  color: #777;
+}
+.list-bar .search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #dadbe4;
+  border-radius: 7px;
+  background: white;
+  padding: 5px 10px;
+}
+.list-bar .search input {
+  border: 0;
+  outline: none;
+}
+.staff-table {
+  overflow: auto;
+  border: 1px solid #e0dfeb;
+  background: white;
+  border-radius: 9px;
+}
+.staff-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.staff-table th,
+.staff-table td {
+  padding: 11px 15px;
+  border-bottom: 1px solid #ecebf2;
+  white-space: nowrap;
+}
+.staff-table th {
+  background: #f6f5f9;
+  font-size: 12px;
+  color: #625c70;
+}
+.staff-table td small {
+  display: block;
+  color: #727080;
+}
+.role-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  background: #f0edf9;
+  color: #584d78;
+  border-radius: 5px;
+  margin: 1px;
+}
+.rights-layout {
+  display: grid;
+  grid-template-columns: minmax(145px, 210px) 1fr;
+  gap: 20px;
+}
+.rights-layout nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-self: start;
+}
+.rights-layout nav strong {
+  padding: 5px;
+}
+.rights-layout nav button {
+  border: 0;
+  background: none;
+  padding: 8px;
+  text-align: left;
+  border-radius: 5px;
+  color: inherit;
+}
+.rights-layout nav button.chosen {
+  background: #efebfb;
+  color: #524382;
+  font-weight: 650;
+}
+.grant-checks {
+  border: 1px solid #e2dfeb;
+  margin: 0;
+  border-radius: 7px;
+  display: flex;
+  gap: 6px 15px;
+  flex-wrap: wrap;
+  padding: 9px 10px;
+}
+.grant-checks legend {
+  padding: 0 5px;
+  color: #655f75;
+  font-size: 12px;
+}
+.grant-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.grant-checks input,
+.admin-form input[type='checkbox'] {
+  width: auto;
+  height: auto;
+  accent-color: #625294;
+}
+.source-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 9px;
+}
+.source-controls input {
+  max-width: 140px;
+}
+.board-audit {
+  margin: 10px 0;
+  color: #656073;
+  font-size: 12px;
+}
+.ref-preview {
+  border-left: 3px solid #a99dcb;
+  background: #f7f6fb;
+  margin-top: 8px;
+  padding: 9px 12px;
+}
+.ref-preview dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  margin: 6px 0;
+}
+.ref-preview dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ref-preview dt {
+  color: #666070;
+}
+.ref-preview a {
+  margin-right: 8px;
+}
+.ref-preview small {
+  color: #655f75;
+}
+@media (max-width: 650px) {
+  .rights-layout {
+    grid-template-columns: 1fr;
+  }
+  .rights-layout nav {
+    max-height: 140px;
+    overflow: auto;
+  }
+  .staff-page {
+    padding: 16px;
+  }
+  .auth-card {
+    padding: 24px;
+  }
+}

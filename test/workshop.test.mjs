@@ -1,0 +1,225 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {login,intent} from './pilot-fixture.mjs';
+import {task} from './order-flow.mjs';
+import {setup,request,ref} from './production-fixture.mjs';
+import {PRODUCTION} from '../shared/production.js';
+import {addWorkshop} from '../shared/workshop.js';
+
+const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const yes=id=>({[id+'Done']:'yes'});
+async function workshop(t,{old=false,settings={}}={}){
+  const a=await setup(t,{crew:true});
+  const {plan,admin,group,cut,sheetBend:bend,sheetWeld:weld,a1Quality:quality,install,sheetInspect:inspect,db}=a;
+  const publish=async (edit=()=>{},status=200)=>{
+    const path='/forms/'+PRODUCTION;
+    const {rev,schema}=await admin.call(path+'/draft');
+    const s=addWorkshop(schema);
+    edit(s);
+    return admin.call(path+'/publish','POST',{rev,schema:s},status);
+  };
+  const oldDoc=old?await a.dispatch(await group(),'1','external'):null;
+  const v=await publish(s=>Object.assign(s.production.workshop,settings));
+  assert.equal(v.published,2);
+  const members={installCut:cut,weldCut:cut,installBend:bend,weldBend:bend,weld,spray:quality,assembly:install,inspect,pack:install};
+  const dispatch=async(q='6',type='both',status=201,ver=2)=>plan.call('/records','POST',{...request(await group(),q,type),version:ver},status);
+  const peek=async r=>plan.get(r.id);
+  const pending=async r=>(await peek(r)).pendingTasks.map(n=>n.node).sort();
+  const open=async (r,id,actor=members[id])=>{
+    const target=(await peek(r)).pendingTasks.find(n=>n.node===id);
+    assert.ok(target,'缺少待办 '+id);
+    return actor.call('/records/'+r.id+'?task='+target.id);
+  };
+  const finish=async (r,id,extra={},opts={})=>task(members[id],await open(r,id),{...yes(id),...extra},'submit',opts);
+  const sendBack=async(r,from,to,reason='复核尺寸',status=200)=>task(members[from],await open(r,from),{},'back',{target:to,workshopReason:reason},status);
+  const complete=async (r,ids)=>{for(const id of ids)await finish(r,id)};
+  const photo=async (name='喷塑单.png',data=png)=>quality.call('/files','POST',{name,data},201);
+  const spray=async r=>finish(r,'spray',{sprayArea:'12.625',sprayPictures:[await photo()]});
+  const summary=async()=> (await group()).workshop;
+  const audit=()=>db.prepare("SELECT * FROM order_runs WHERE action LIKE 'workshop%' ORDER BY id").all();
+  return {...a,publish,oldDoc,dispatch,members,bend,weld,quality,inspect,peek,pending,open,finish,sendBack,complete,photo,spray,summary,audit};
+}
+
+test('双支并发折弯焊接只汇合一次，半检、装配、成检、包装按批次完工',async t=>{
+  const {dispatch,open,finish,complete,group,order,peek,pending,db,install,cut,bend,weld,spray,summary,time,plan,audit}=await workshop(t);
+  const r=await dispatch();
+  const [a,b]=await Promise.all(['installCut','weldCut'].map(n=>open(r,n)));
+  assert.equal(b.permissionNode.permissions.weldCutAt,'hide');
+  await Promise.all([task(cut,a,yes('installCut')),task(cut,b,yes('weldCut'))]);
+  assert.deepEqual(await pending(r),['installBend','weldBend']);
+  assert.equal((await summary()).times.cutAt,'2026-12-15T17:27:00');
+  await finish(r,'weldBend');
+  const [left,right]=await Promise.all(['installBend','weld'].map(n=>open(r,n)));
+  await Promise.all([task(weld,right,yes('weld')),task(bend,left,yes('installBend'))]);
+  assert.deepEqual(await pending(r),['spray']);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM notices WHERE record=? AND kind='task' AND actor='a1Quality'").get(r.id).n,1);
+  await spray(r);await complete(r,['assembly','inspect']);
+  assert.deepEqual(await pending(r),['pack']);
+  assert.equal((await summary()).finished,'0');
+  assert.equal((await summary()).totals.inspect.quantity,'6');
+  const draft=await task(install,await open(r,'pack'),yes('pack'),'save');
+  assert.equal((await summary()).finished,'0');
+  time('2026-12-15T10:10:10.000Z');
+  await task(install,draft,{});
+  const done=await peek(r);
+  assert.equal(done.phase,'done');assert.equal(done.workshop.finished,'6');
+  assert.equal(done.workshop.steps.length,9);
+  assert.ok(done.workshop.steps.every(l=>l.at&&l.quantity==='6'));
+  assert.equal((await group()).fields.available,'4');
+  const l=(await order()).lines;assert.deepEqual(l[0].production.workshop,l[1].production.workshop);
+  assert.equal(l[0].production.workshop.finished,'6');
+  assert.equal(audit().length,9);
+  const j=db.prepare("SELECT data FROM order_lines WHERE active=1").all().map(x=>JSON.parse(x.data));
+  for(const line of j){
+    assert.equal(line.workshop.totals.pack.at,'2026-12-15T18:10:10');
+    assert.equal(line.j.inspectionAt,'2026-12-15T17:27:00');
+    assert.equal(line.j.weldAt,line.j.sprayAt);
+  }
+  assert.equal((await plan.call('/production')).records[0].workshop.finished,'6');
+  assert.equal(db.prepare("SELECT count(*) n FROM writeback_links").get().n,0);
+});
+
+test('半检退回两支中任一已走工序，独立返工、重复复检及留痕',async t=>{
+  const {dispatch,open,finish,complete,sendBack,pending,peek,summary,spray,audit,group,db}=await workshop(t);
+  const r=await dispatch();
+  await complete(r,['installCut','weldCut','weldBend','weld']);
+  assert.deepEqual(await pending(r),['installBend']);
+  await finish(r,'installBend');
+  assert.deepEqual((await open(r,'spray')).backTargets,['installBend','weldBend','weld']);
+  await sendBack(r,'spray','weld','   ',422);
+  await sendBack(r,'spray','weldCut','不可退到下料',422);
+  assert.equal(audit().length,5);
+  await sendBack(r,'spray','weldBend');
+  assert.deepEqual(await pending(r),['weldBend']);
+  assert.equal((await open(r,'weldBend')).workshop.correction.reason,'复核尺寸');
+  const x=await summary();
+  assert.equal(x.totals.installBend.quantity,'6');assert.ok(!x.totals.weldBend&&!x.totals.weld);
+  assert.equal(x.times.weldAt,'');
+  for(const row of db.prepare('SELECT data FROM order_lines WHERE active=1').all())assert.equal(JSON.parse(row.data).j.weldAt,'');
+  await finish(r,'weldBend');assert.deepEqual(await pending(r),['weld']);
+  await finish(r,'weld');assert.deepEqual(await pending(r),['spray']);
+  await sendBack(r,'spray','installBend');
+  assert.equal((await summary()).totals.weld.quantity,'6');
+  assert.ok(!(await summary()).totals.installBend);
+  await finish(r,'installBend');assert.deepEqual(await pending(r),['spray']);
+  await sendBack(r,'spray','weld');
+  assert.equal((await summary()).totals.weldBend.quantity,'6');
+  await finish(r,'weld');await spray(r);
+  assert.ok(!(await peek(r)).workshop.correction);
+  assert.deepEqual(await pending(r),['assembly']);
+  assert.equal(audit().filter(a=>a.action==='workshopBack').length,3);
+  assert.equal((await group()).fields.scheduled,'6');
+  assert.equal((await peek(r)).history.filter(h=>h.comment?.includes('复核尺寸')).length,3);
+});
+
+test('仅安装件的送喷涂必须有面积、图片和人工确认，不能跨支路、伪造进度或越权读取',async t=>{
+  const {dispatch,open,finish,complete,sendBack,quality,photo,pending,peek,cut,bend,db}=await workshop(t);
+  const r=await dispatch('5','install');
+  assert.deepEqual(await pending(r),['installCut']);
+  const start=await open(r,'installCut');
+  await task(cut,start,{finishedQty:'5'},'submit',{},403);
+  await task(cut,start,{},'submit',{},422);
+  await complete(r,['installCut','installBend']);
+  await sendBack(r,'spray','weld','禁止跨线',422);
+  const check=await open(r,'spray');
+  assert.deepEqual(check.backTargets,['installBend']);
+  const put=(values,status=422)=>task(quality,check,{sprayDone:'yes',...values},'submit',{},status);
+  const img=await photo(),valid={sprayArea:'7.0035',sprayPictures:[img]};
+  await put({sprayArea:'12'});
+  await put({sprayPictures:[img]});
+  await put({sprayArea:'1',sprayPictures:[await photo('改名.jpg')]});
+  await put({sprayArea:'1',sprayPictures:[await photo('伪图.png',Buffer.from('THIS IS A TEST DOCUMENT').toString('base64'))]});
+  await put({...valid,sprayAt:'2026-12-31T23:59:00'},403);
+  await put({...valid,sprayDone:''});
+  await put(valid,200);assert.deepEqual(await pending(r),['assembly']);
+  const v=JSON.parse(db.prepare('SELECT body FROM records WHERE id=?').get(r.id).body);
+  assert.equal(v.sprayArrivalAt,v.sprayAt);assert.equal(v.sprayQty,'5');
+  assert.equal((await peek(r)).workshop.steps.length,6);
+  assert.ok(!JSON.stringify((await bend.get(r.id)).values).includes(img.id));
+  assert.ok(!JSON.stringify((await open(r,'assembly')).values).includes(img.id));
+});
+
+test('外购件退回装配、复检，多会话包装幂等，分批汇总不重复扣量',async t=>{
+  const {dispatch,open,finish,sendBack,pending,peek,summary,audit,group,origin,creds,install,time}=await workshop(t);
+  const r=await dispatch('6','external'),b=await dispatch('4','external');
+  await finish(r,'assembly');time('2026-12-15T09:37:00.000Z');
+  await finish(b,'assembly');assert.equal((await summary()).totals.assembly.quantity,'10');
+  assert.deepEqual((await open(b,'inspect')).backTargets,['assembly']);
+  await sendBack(b,'inspect','assembly','重新核查');
+  const x=await summary();assert.equal(x.totals.assembly.quantity,'6');assert.equal(x.times.assemblyAt,'2026-12-15T17:27:00');
+  assert.equal((await open(b,'assembly')).workshop.correction.reason,'重新核查');
+  await finish(b,'assembly');assert.deepEqual(await pending(b),['inspect']);
+  assert.equal((await open(b,'inspect')).workshop.correction.reason,'重新核查');
+  await finish(b,'inspect');assert.equal((await summary()).finished,'0');
+  const other=await login(origin,'sheetInstall',creds.sheetInstall);
+  const source=await open(b,'pack'),req={...intent(yes('pack')),rev:source.rev,task:source.taskId,taskRev:source.taskRev};
+  const path='/records/'+b.id;
+  await Promise.all([install,other].map(u=>u.call(path,'PATCH',req)));
+  assert.equal((await summary()).finished,'4');assert.equal((await summary()).packages,1);
+  assert.equal((await peek(b)).workshop.steps.length,3);
+  await finish(r,'inspect');const last=await open(r,'pack');
+  const results=await Promise.all([install,other].map(u=>u.request('/records/'+r.id,'PATCH',
+    {...intent(yes('pack')),rev:last.rev,task:last.taskId,taskRev:last.taskRev})));
+  assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);
+  const total=await summary();assert.equal(total.finished,'10');assert.equal(total.packages,2);
+  assert.equal(total.totals.assembly.quantity,'10');assert.equal(total.totals.inspect.quantity,'10');
+  assert.equal((await group()).fields.available,'0');assert.equal(audit().length,8);
+});
+test('后续缺岗整步拦截、第二行写入故障时回滚，原待办可重试',async t=>{
+  const {dispatch,open,summary,pending,db,install,finish,inspect,group}=await workshop(t);
+  const r=await dispatch('2','external');
+  const state=()=>['records','flow_tasks','order_headers','order_lines','production_batches','production_lines','notices','order_changes']
+    .map(t=>db.prepare('SELECT * FROM '+t+' ORDER BY rowid').all());
+  const src=await open(r,'assembly');
+  db.prepare('UPDATE members SET active=0 WHERE id=?').run('sheetInspect');
+  const before=state();
+  const res=await install.request('/records/'+r.id,'PATCH',{...intent(yes('assembly')),task:src.taskId,taskRev:src.taskRev,rev:src.rev});
+  assert.ok([409,422].includes(res.status),'缺岗 '+res.status);assert.deepEqual(state(),before);
+  db.prepare('UPDATE members SET active=1 WHERE id=?').run('sheetInspect');
+  await finish(r,'assembly');
+  const next=await open(r,'inspect'),again=state();
+  db.exec("CREATE TRIGGER failStage BEFORE INSERT ON order_changes WHEN NEW.action='workshopSubmit' AND (SELECT COUNT(*) FROM order_changes WHERE run=NEW.run)=1 BEGIN SELECT RAISE(ABORT,'rollback'); END;");
+  const req={...intent(yes('inspect')),task:next.taskId,taskRev:next.taskRev,rev:next.rev};
+  const err=await inspect.call('/records/'+r.id,'PATCH',req,503);assert.equal(err.orderRolledBack,true);
+  assert.deepEqual(state(),again);assert.equal((await summary()).times.inspectionAt,'');
+  db.exec('DROP TRIGGER failStage');
+  await inspect.call('/records/'+r.id,'PATCH',req);
+  assert.deepEqual(await pending(r),['pack']);
+  assert.equal((await summary()).totals.inspect.quantity,'2');assert.equal((await group()).fields.scheduled,'2');
+});
+test('车间设计约束、返工开关、旧批次不补算完工',async t=>{
+  const {dispatch,publish,oldDoc,open,finish,complete,peek,group,summary,sendBack}=await workshop(t,{old:true,settings:{semiReturn:false,finalReturn:false}});
+  await complete(oldDoc,['assembly']);
+  assert.equal((await peek(oldDoc)).phase,'done');assert.ok(!(await peek(oldDoc)).workshop);
+  await publish(s=>s.production.workshop.finishAt='inspect',422);
+  await publish(s=>s.flow.edges.find(e=>e.from==='inspect').to='handoff',422);
+  await publish(s=>s.flow.nodes.find(n=>n.id==='assembly').permissions.inspectDone='edit',422);
+  await publish(s=>s.fields.find(f=>f.id==='sprayPictures').maxMB=30,422);
+  const r=await dispatch('5','install'),b=await dispatch('4','external');
+  await complete(r,['installCut','installBend']);
+  assert.deepEqual((await open(r,'spray')).backTargets,[]);
+  await sendBack(r,'spray','installBend','关闭',422);
+  await finish(b,'assembly');
+  assert.deepEqual((await open(b,'inspect')).backTargets,[]);
+  await sendBack(b,'inspect','assembly','关闭',422);
+  await complete(b,['inspect','pack']);
+  assert.equal((await summary()).finished,'4');assert.equal((await group()).fields.available,'0');
+});
+
+test('车间工序变化不拦截同组下一批后台确认，新增批次或来源改变仍需重核',async t=>{
+  const {dispatch,plan,group,finish,pending,db}=await workshop(t);
+  const first=await dispatch('6','external');
+  const g=await group();
+  const next=await plan.call('/records','POST',{...request(g),version:2,values:{},prepareOnly:true},201);
+  const old={...request(g,'1','external'),version:2};
+  assert.equal(next.node,'planReview');
+  await finish(first,'assembly');
+  assert.equal((await group()).stamp,g.stamp);
+  const r=await task(plan,next,{quantity:'2',jobType:'both',due:'2026-12-24',confirmPlan:'yes'},'submit',{productionRef:ref(g)});
+  assert.deepEqual(await pending(r),['installCut','weldCut']);
+  await plan.call('/records','POST',old,409);
+  const changed=await group();
+  db.prepare("UPDATE order_lines SET data=json_set(data,'$.j.color','试验色'),rev=rev+1 WHERE id=?").run(changed.line);
+  await plan.call('/records','POST',{...request(changed,'1','install'),version:2},409);
+  assert.equal((await group()).fields.available,'2');
+});

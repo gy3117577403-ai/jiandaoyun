@@ -1,0 +1,30 @@
+.order-view{padding:26px clamp(16px,3vw,54px);flex:1;overflow:auto;color:#25354a;background:#f5f7fa}
+.order-top,.order-switch,.order-pages,.order-switch button,.order-search{display:flex;align-items:center;gap:12px}
+.order-top{justify-content:space-between;flex-wrap:wrap;margin:0 0 20px}
+.order-top h1{font-size:23px;margin:0 0 6px}.order-top p{font-size:13px;color:#58697f;margin:0}
+.order-grid{background:white;border:1px solid #e1e6ed;border-radius:10px;overflow:hidden}
+.order-switch{padding:0 20px;border-bottom:1px solid #e6ebef;gap:26px}
+.order-switch button{gap:7px;height:56px;color:#56647b;font-size:15px;border-bottom:3px solid transparent;padding:0 1px}
+.order-switch button[aria-pressed=true]{color:#087a71;border-color:#00aa95;font-weight:600}
+.order-switch b{font-size:13px;background:#edf5f6;padding:2px 8px;border-radius:6px}
+.order-filter.pilot-bar{padding:18px 20px 10px;gap:16px}
+.order-filter .order-search{padding:0 10px;gap:6px;border:1px solid #cddbe4;border-radius:6px;flex:0 1 340px}
+.order-search input[type=search]{width:100%;border:0;padding:9px 0}
+.order-info{color:#586b7e;font-size:13px;margin:2px 20px 16px;line-height:1.7}
+.order-scroll{overflow:auto;max-height:max(260px,calc(100dvh - 378px))}
+.order-scroll .pilot-table :is(td,th){padding:13px 16px}
+.order-scroll tr:hover{background:#f6faf9}
+.order-scroll td small,.order-scroll td:last-child button{display:block}
+.order-scroll td small:not(.pilot-urgent){color:#64788d}
+.order-scroll th{z-index:1}.order-scroll .money{text-align:right}
+.order-state{display:inline-block;padding:3px 9px;border-radius:5px;background:#eff2f6;color:#596b7e;font-size:12px}
+.order-state.active{color:#305f9f;background:#e9f1ff}.order-state.done{color:#087467;background:#e7f7f3}
+.order-pages{font-size:13px;color:#516378;justify-content:flex-end;padding:15px 20px}
+.order-pages span{margin-right:auto}.order-empty{padding:50px 20px;text-align:center;color:#5a7286;font-size:14px}
+
+.order-filter .order-search input[type=search]:not([type=checkbox]){width:100%;border:0;box-shadow:none;padding:9px 0}
+.order-search:focus-within{outline:2px solid #008f80;outline-offset:1px}
+@media(max-width:1400px){
+  .order-view{padding-inline:20px}
+  .order-scroll .pilot-table :is(td,th){padding-inline:8px}
+}

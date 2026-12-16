@@ -1,0 +1,53 @@
+.customer-quote {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  background: white;
+  border: 1px solid #c9e3de;
+  border-left: 4px solid #08766e;
+  border-radius: 9px;
+}
+.customer-quote > svg, .customer-quote-total { color: #08766e; }
+.customer-quote-id { display: grid; grid-template-columns: auto auto; gap: 5px 9px; align-items: center; }
+.customer-quote-id strong { font-size: 14px; }
+.customer-quote-id span {
+  font-size: 11px;
+  color: #11685f;
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: #e6f5f1;
+  justify-self: start;
+}
+.customer-quote-id small, .customer-quote-size { font-size: 12px; color: #586979; }
+.customer-quote-total {
+  margin: 0 10px 0 auto;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.customer-quote .actions, .dialog:has(.customer-quote-paper) .dialog-footer { flex-wrap: wrap; }
+.customer-quote-size { margin-right: auto; }
+.dialog:has(.customer-quote-paper) { width: 828px; max-height: 95dvh; }
+.dialog-body:has(.customer-quote-paper) { padding: 0; background: #e9edf2; }
+.customer-quote-paper { display: block; width: 100%; height: calc(95dvh - 143px); border: none; }
+.customer-quote-print { display: none; }
+@media (max-width: 670px) {
+  .customer-quote { padding: 12px; gap: 9px; }
+  .customer-quote > svg { display: none; }
+  .customer-quote-size { width: 100%; }
+  .customer-quote .actions { width: 100%; }
+  .customer-quote .btn, .dialog:has(.customer-quote-paper) .btn { padding: 6px; font-size: 12px; }
+}
+@media print {
+  body > .customer-quote-print {
+    display: block;
+    font-family: "Microsoft YaHei", SimHei, "Noto Sans CJK SC", sans-serif;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .customer-quote-print svg { display: block; width: 210mm; height: 296.9mm; break-inside: avoid; }
+  .customer-quote-print svg + svg { break-before: page; }
+}

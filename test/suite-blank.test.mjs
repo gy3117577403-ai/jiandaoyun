@@ -1,0 +1,67 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {site,begin,complete,desk} from './suite-fixture.mjs';
+import {start,intent,conditions} from './pilot-fixture.mjs';
+import {sample,reviewed,assign,handle,link} from './assembly-fixture.mjs';
+import {contractFromQuote} from '../shared/contract-from-quote.js';
+import {task} from './order-flow.mjs';
+import {pack,post,stockOptions,check,crew} from './internal-fixture.mjs';
+import {request} from './production-fixture.mjs';
+import {receiptRequest} from './stock-fixture.mjs';
+import {carrier,goods,delivered,shipRequest,planData} from './shipping-fixture.mjs';
+test('无示例空库，从新增资料、报价中标、A1 免设计双支路生产到签收对账与结案',async t=>{
+  const {db,u}=await site(t,[...crew,'cost','review','approval','tech','a1Design','sheetPlan','shipPlanner','shipFinance','shipLoad'],false);
+  const add=async(kind,values)=>(await u.admin.call('/quote-catalog','POST',{kind,values,enabled:true},201)).id;
+  const customer=await add('customers',{company:'试测购方',short:'购方',customerCode:'C01',rep:'sales',contact:'收货人'});
+  const issuer=await add('issuers',{company:'试测供方',issuerShort:'供方',issuerCode:'I01',contractCode:'ZX',contact:'商务'});
+  const company=await u.admin.get(issuer);assert.equal(company.canAct,true);
+  await u.admin.act(company,{billing:[{_row:'bill_1',billing_address:'隔离区',billing_tax:'TEST-TAX'}]});
+  const q=await start(u.sales,{project:'空库钣金流程',projectType:'sheet',customer,issuer});
+  await u.cost.act(await u.cost.get(q.id),{_manual:{total:'90'},cabinetQty:'1'});
+  const order=sample(['Q01']),item=order.orderItems[0];
+  await u.sales.act(await u.sales.get(q.id),{...conditions,offerLines:[{_row:'offer1',offerItem:'机柜',offerSpec:item.spec,offerUnit:item.qtyUnit,offerQty:'1',offerPrice:'120'}]});
+  await u.review.act(await u.review.get(q.id),{opinion:'ok'});
+  await u.approval.act(await u.approval.get(q.id),{approvalOpinion:'ok'});
+  await u.sales.act(await u.sales.get(q.id),{result:'won',deal:'120'});
+  const snapshot=db.prepare('SELECT * FROM records WHERE id=?'),won=snapshot.get(q.id);
+  const hit=(await u.sales.call('/orders/quotes'))[0];assert.equal(hit.id,q.id);
+  for(const f of ['a1-contract','a2-assembly']){
+    const form=await u.sales.call('/forms/'+f+'/live');
+    const v=contractFromQuote(form,form.initialValues,(await u.sales.call('/orders/quotes?target='+f))[0]);
+    assert.equal(v.buyer,customer);assert.equal(v.supplier,issuer);
+    assert.equal(v.orderItems[0].itemName,'机柜');
+    assert.equal(v.supplierBilling[0].supplierBill_tax,'TEST-TAX');
+  }
+  const v={...order,hasQuote:'yes',quoteRef:hit.id,supplier:issuer,buyer:customer,layout:''};
+  delete item.cabinetCodes;delete item.sheetPrice;Object.assign(item,{price:'120',itemName:'机柜',needsDrawing:'no'});
+  const c=await post(u.sales,{form:'a1-contract',version:5,...intent(v)});
+  await task(u.sales,c,{proofed:'checked'});
+  await task(u.a1Review,await u.a1Review.get(c.id),{contractAgreed:'yes'});
+  await task(u.a1Design,await u.a1Design.get(c.id),{technicalOwner:'tech'});
+  await task(u.tech,await u.tech.get(c.id),{earlyPurchase:'no',nonstandard:'no'});
+  const g=(await u.sheetPlan.call('/production')).groups[0];
+  const batch=await post(u.sheetPlan,request(g,'1','both'));
+  await pack(u,batch,['installCut','weldCut','installBend','weldBend','weld','spray','assembly','inspect']);
+  assert.equal((await stockOptions(u)).length,0);
+  await pack(u,batch,['pack']);
+  const d=await post(u.stockClerk,receiptRequest([[(await stockOptions(u))[0],'1']]));
+  await check(u,d);
+  const s=await post(u.sales,shipRequest([[(await u.sales.call('/shipping/options'))[0],'1']]));
+  const step=async(m,v,act='submit',more={})=>task(u[m],await u[m].get(s.id),v,act,more);
+  await step('a1Review',{decision:'agree'});await step('stockClerk',planData);await step('shipPlanner',carrier);
+  await step('shipLoad',{},'save',{shippingLock:true});await step('shipLoad',goods);await step('sales',delivered);
+  const read=async()=> (await desk(u.sales)).contracts[0];
+  assert.equal((await read()).money.signed,'0.00');
+  await step('shipFinance',{archived:'yes'});
+  assert.equal((await read()).money.signed,'120.00');
+  let ref;
+  for(const kind of ['statement','invoice','receive','offset']){
+    const j=await begin(u.a1Finance,kind,c.id,null,{ref,amount:'120',externalNo:'空库-'+kind});
+    if(kind==='receive')ref=j.id;
+  }
+  await complete(begin(u.sales,'close',c.id,null,{}),u.a1Finance);
+  assert.ok((await read()).closed);assert.equal((await read()).quote.id,q.id);
+  assert.deepEqual(snapshot.get(q.id),won);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM writeback_links').get().n,0);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
